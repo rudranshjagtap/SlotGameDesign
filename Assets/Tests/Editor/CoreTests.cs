@@ -68,6 +68,17 @@ namespace SlotMachine.Tests
         }
 
         [Test]
+        public void Lever_IsHeavyAtTheStartAndLightAtTheEnd()
+        {
+            float firstQuarter = Lever.ResistedPull(0.25f, 2f);
+            float lastQuarter = 1f - Lever.ResistedPull(0.75f, 2f);
+
+            Assert.Less(firstQuarter, lastQuarter);
+            Assert.AreEqual(0f, Lever.ResistedPull(-1f, 2f));
+            Assert.AreEqual(1f, Lever.ResistedPull(2f, 2f));
+        }
+
+        [Test]
         public void GameConfig_FavoursTheHouse()
         {
             var config = AssetDatabase.LoadAssetAtPath<SlotMachineConfig>("Assets/Data/SlotMachineConfig.asset");

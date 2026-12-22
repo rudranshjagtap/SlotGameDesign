@@ -26,10 +26,13 @@ namespace SlotMachine
         [Header("Timing (seconds)")]
         [SerializeField] private float firstReelDuration = 1.4f;
 
-        [Tooltip("How much longer each reel spins than the one before it.")]
+        [Tooltip("Order in which the reels stop, as positions in the Reels list. Must name every reel once.")]
+        [SerializeField] private int[] stopOrder = { 0, 2, 1 };
+
+        [Tooltip("How much longer each reel spins than the one that stops before it.")]
         [SerializeField] private float delayBetweenStops = 0.5f;
 
-        [Tooltip("Extra suspense on the last reel when all the others already match.")]
+        [Tooltip("Extra spin time for the last reel to stop when all the others match. Set to 0 to turn it off.")]
         [SerializeField] private float suspenseDuration = 1f;
 
         private Wallet _wallet;
@@ -71,7 +74,7 @@ namespace SlotMachine
             paytable.Build(config.Symbols);
             hud.SetCredits(_wallet.Balance);
             hud.SetLastWin(0);
-            hud.SetMessage("PULL THE LEVER!");
+            hud.SetMessage("DRAG THE LEVER DOWN");
             ShowBet();
         }
 
@@ -130,28 +133,30 @@ namespace SlotMachine
         /// <summary>Starts all reels together and waits for them to stop one after another.</summary>
         private IEnumerator SpinReels(SymbolDefinition[] payline)
         {
-            int lastReel = reels.Length - 1;
-            bool isSuspenseful = PayoutCalculator.IsWin(payline.Take(lastReel).ToArray());
-            var spins = new Coroutine[reels.Length];
+            int lastStop = stopOrder.Length - 1;
+            SymbolDefinition[] shownBeforeLast = stopOrder.Take(lastStop).Select(reel => payline[reel]).ToArray();
+            bool isSuspenseful = suspenseDuration > 0f && PayoutCalculator.IsWin(shownBeforeLast);
+            var spins = new Coroutine[stopOrder.Length];
 
             sounds.StartSpinLoop();
-            for (int i = 0; i < reels.Length; i++)
+            for (int stop = 0; stop < stopOrder.Length; stop++)
             {
-                float duration = firstReelDuration + i * delayBetweenStops;
-                if (i == lastReel && isSuspenseful)
+                float duration = firstReelDuration + stop * delayBetweenStops;
+                if (stop == lastStop && isSuspenseful)
                 {
                     duration += suspenseDuration;
                 }
 
-                spins[i] = StartCoroutine(reels[i].Spin(payline[i], duration));
+                int reel = stopOrder[stop];
+                spins[stop] = StartCoroutine(reels[reel].Spin(payline[reel], duration));
             }
 
-            for (int i = 0; i < reels.Length; i++)
+            for (int stop = 0; stop < stopOrder.Length; stop++)
             {
-                yield return spins[i];
+                yield return spins[stop];
                 sounds.PlayReelStop();
 
-                if (i == lastReel - 1 && isSuspenseful)
+                if (stop == lastStop - 1 && isSuspenseful)
                 {
                     hud.SetMessage("ONE MORE...");
                 }
@@ -199,7 +204,7 @@ namespace SlotMachine
         {
             _wallet.Add(config.StartingCredits);
             hud.SetCredits(_wallet.Balance);
-            hud.SetMessage("PULL THE LEVER!");
+            hud.SetMessage("DRAG THE LEVER DOWN");
         }
 
         private void SetBusy(bool isBusy)

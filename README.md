@@ -6,9 +6,10 @@ A classic three-reel slot machine made with Unity 6 (6000.7.1f1). Pick a bet, pu
 
 ## Game overview
 
-- Pull the lever or press **SPIN**. Use the arrows to bet 10, 50 or 100 credits.
+- Drag the lever down or press **SPIN**. Use the arrows to bet 10, 50 or 100 credits.
 - You start with 1,000 credits.
 - You win when all three reels show the same symbol on the middle row.
+- The reels stop left, right, then middle. This is a deliberate change from the usual left-to-right order: the middle reel always decides the win, which builds suspense.
 
 | Three of a kind | Pays | Weight on each reel | Chance per spin |
 | --- | --- | --- | --- |
@@ -35,8 +36,8 @@ To open the project, add this folder in Unity Hub with Unity 6000.7.1f1 and open
 ## Bonus features
 
 - **Jackpot celebration:** three 7s trigger a shower of 7s, a fanfare and a prize that counts up.
-- **Suspense spin:** when the first two reels match, the last reel spins for an extra second.
-- **Working lever:** the lever moves smoothly and starts the spin, as does the button.
+- **Suspense spin:** when the left and right reels match, the middle reel spins for an extra second.
+- **Weighted lever:** drag the ball down. It is heavy at first, gets lighter on the way, and springs back if you let go before about 80%. The button is there for quick spins.
 - **Refill:** running out of credits offers a new stack instead of a dead end.
 - **Sound and music:** a separate sound for each action, plus background music with an on/off button. All audio is CC0, listed in [Assets/Sounds/CREDITS.md](Assets/Sounds/CREDITS.md).
 

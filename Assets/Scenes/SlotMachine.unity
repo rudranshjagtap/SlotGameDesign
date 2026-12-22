@@ -474,7 +474,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 0
+  m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -4750,7 +4750,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: PULL THE LEVER!
+  m_text: DRAG THE LEVER DOWN
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -5679,7 +5679,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1488244755}
   - component: {fileID: 1488244758}
-  - component: {fileID: 1488244757}
   - component: {fileID: 1488244759}
   - component: {fileID: 1488244756}
   m_Layer: 5
@@ -5728,36 +5727,6 @@ Animation:
   m_AnimatePhysics: 0
   m_UpdateMode: 0
   m_CullingType: 0
---- !u!114 &1488244757
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1488244754}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0}
-  m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
-  m_Maskable: 1
-  m_OnCullStateChanged:
-    m_PersistentCalls:
-      m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
 --- !u!222 &1488244758
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -5778,7 +5747,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 70e3654e19b56644aae572d922565fb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SlotMachine::SlotMachine.Lever
+  ball: {fileID: 213942739}
+  rod: {fileID: 840379888}
   pullAnimation: {fileID: 1488244756}
+  ballTopHeight: 387.7
+  ballBottomHeight: -79.6
+  dragDistance: 400
+  triggerPoint: 0.8
+  heaviness: 2
+  followSpeedAtTop: 6
+  followSpeedAtBottom: 22
+  springBackSpeed: 12
 --- !u!1 &1489944236
 GameObject:
   m_ObjectHideFlags: 0
@@ -5899,6 +5878,7 @@ MonoBehaviour:
   refillPopup: {fileID: 1756682669}
   jackpotCelebration: {fileID: 1848887883}
   firstReelDuration: 1.4
+  stopOrder: 000000000200000001000000i
   delayBetweenStops: 0.5
   suspenseDuration: 1
 --- !u!4 &1564529356
