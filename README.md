@@ -1,0 +1,82 @@
+# Jackpot Slot Machine
+
+A classic three-reel slot machine made with Unity 6 (6000.7.1f1). Pick a bet, pull the lever, and match three symbols to win.
+
+![Gameplay](Docs/gameplay.jpg)
+
+## Game overview
+
+- Pull the lever or press **SPIN**. Use the arrows to bet 10, 50 or 100 credits.
+- You start with 1,000 credits.
+- You win when all three reels show the same symbol on the middle row.
+
+| Three of a kind | Pays | Weight on each reel | Chance per spin |
+| --- | --- | --- | --- |
+| 7 (jackpot) | bet x 50 | 2 of 14 | 1 in 343 |
+| BAR | bet x 20 | 2 of 14 | 1 in 343 |
+| Bell | bet x 10 | 3 of 14 | 1 in 102 |
+| Cherry | bet x 5 | 7 of 14 | 1 in 8 |
+
+About 1 spin in 7 wins, and the long-run return to the player is about 93%.
+
+## Running the WebGL build
+
+The build is in `Build/WebGL`. Browsers do not load WebGL games from a double-clicked file, so serve the folder locally:
+
+```
+cd Build/WebGL
+python -m http.server 8000
+```
+
+Then open http://localhost:8000. Any other static web server works too.
+
+To open the project, add this folder in Unity Hub with Unity 6000.7.1f1 and open `Assets/Scenes/SlotMachine.unity`. **Slot Machine > Build WebGL** in the menu bar recreates the build.
+
+## Bonus features
+
+- **Jackpot celebration:** three 7s trigger a shower of 7s, a fanfare and a prize that counts up.
+- **Suspense spin:** when the first two reels match, the last reel spins for an extra second.
+- **Working lever:** the lever moves smoothly and starts the spin, as does the button.
+- **Refill:** running out of credits offers a new stack instead of a dead end.
+- **Sound effects** for the lever, reels, wins and jackpot. They were generated for this project.
+
+The jackpot is rare. To see the celebration quickly, set `Weight` to a large number in `Assets/Data/Seven.asset` and press Play.
+
+![Jackpot](Docs/jackpot.jpg)
+
+## Thought process
+
+**Decide first, animate second.** The result is drawn before the reels move, and the reels are then told where to stop. The animation cannot affect the odds, and each reel is an independent weighted draw.
+
+**Reel position is a function of time.** `ReelMotion` turns elapsed time into distance: speed up, cruise, slow down, roll slightly past the stop and settle back. Nothing accumulates from frame to frame, so symbols line up exactly at any frame rate.
+
+**Endless reels from five images.** Images that leave the bottom of the window are reused at the top with a new symbol, so nothing is created or destroyed during a spin.
+
+**Balance lives in data.** Payouts, weights, bets and starting credits are ScriptableObjects in `Assets/Data`. The on-screen paytable is built from the same data, so the two cannot disagree.
+
+**Small classes with one job.**
+
+| Class | Job |
+| --- | --- |
+| `SymbolPicker`, `PayoutCalculator`, `Wallet` | The rules: random draws, wins and credits |
+| `Reel`, `ReelMotion`, `Lever` | Movement |
+| `HudView`, `PaytableView`, `RefillPopup`, `JackpotCelebration` | Display and button events, no rules |
+| `SlotMachineController` | The order of one round, from bet to payout |
+
+The rules and reel motion have edit-mode tests in `Assets/Tests`. Run them from **Window > General > Test Runner**.
+
+## Project structure
+
+```
+Assets/
+  Animations/  Lever pull and win pulse
+  Data/        Symbols, payouts, odds and bets
+  Editor/      One-click WebGL build
+  Prefabs/     Reel, reel symbol, paytable row
+  Scenes/      SlotMachine
+  Scripts/     Core, Gameplay, UI, Audio
+  Sounds/      Sound effects
+  Tests/       Edit-mode tests
+  UI/          Provided artwork, with button sheets and the lever cut into parts
+Build/WebGL/   Playable build
+```
