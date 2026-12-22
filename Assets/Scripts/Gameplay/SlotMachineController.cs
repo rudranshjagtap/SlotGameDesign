@@ -20,6 +20,7 @@ namespace SlotMachine
         [Header("UI")]
         [SerializeField] private HudView hud;
         [SerializeField] private PaytableView paytable;
+        [SerializeField] private DepositPopup depositPopup;
         [SerializeField] private RefillPopup refillPopup;
         [SerializeField] private JackpotCelebration jackpotCelebration;
         [SerializeField] private WinFlash winFlash;
@@ -29,15 +30,15 @@ namespace SlotMachine
         [SerializeField] private float firstReelDuration = 1.4f;
 
         [Tooltip("Order in which the reels stop, as positions in the Reels list. Must name every reel once.")]
-        [SerializeField] private int[] stopOrder = { 0, 2, 1 };
+        [SerializeField] private int[] stopOrder = { 0, 1, 2 };
 
         [Tooltip("How much longer each reel spins than the one that stops before it.")]
-        [SerializeField] private float delayBetweenStops = 0.5f;
+        [SerializeField] private float delayBetweenStops = 0.8f;
 
         [Tooltip("Extra spin time for the last reel to stop when all the others match. Set to 0 to turn it off.")]
         [SerializeField] private float suspenseDuration = 1f;
 
-        private Wallet _wallet;
+        private PlayerCredits _credits;
         private SymbolPicker _picker;
         private int _betIndex;
         private bool _isBusy;
@@ -46,28 +47,36 @@ namespace SlotMachine
 
         private void Awake()
         {
-            _wallet = new Wallet(config.StartingCredits);
+            _credits = new PlayerCredits(config.StartingWallet, config.StartingCredits);
             _picker = new SymbolPicker(config.Symbols);
         }
 
         private void OnEnable()
         {
+            lever.PullStarted += sounds.PlayLeverPull;
             lever.Pulled += TrySpin;
+            lever.Latched += sounds.PlayLeverLatch;
+            lever.Returned += sounds.PlayLeverReturn;
             hud.SpinClicked += TrySpin;
             hud.BetChangeClicked += ChangeBet;
-            hud.DepositClicked += Deposit;
+            hud.DepositClicked += ShowDeposit;
             hud.WithdrawClicked += Withdraw;
-            refillPopup.RefillAccepted += Deposit;
+            depositPopup.DepositConfirmed += Deposit;
+            refillPopup.RefillAccepted += StartAgain;
         }
 
         private void OnDisable()
         {
+            lever.PullStarted -= sounds.PlayLeverPull;
             lever.Pulled -= TrySpin;
+            lever.Latched -= sounds.PlayLeverLatch;
+            lever.Returned -= sounds.PlayLeverReturn;
             hud.SpinClicked -= TrySpin;
             hud.BetChangeClicked -= ChangeBet;
-            hud.DepositClicked -= Deposit;
+            hud.DepositClicked -= ShowDeposit;
             hud.WithdrawClicked -= Withdraw;
-            refillPopup.RefillAccepted -= Deposit;
+            depositPopup.DepositConfirmed -= Deposit;
+            refillPopup.RefillAccepted -= StartAgain;
         }
 
         private void Start()
@@ -91,17 +100,17 @@ namespace SlotMachine
                 return;
             }
 
-            if (_wallet.TryBet(Bet))
+            if (_credits.TryBet(Bet))
             {
                 StartCoroutine(PlayRound());
             }
-            else if (_wallet.CanAfford(config.BetOptions[0]))
+            else if (_credits.CanAfford(config.BetOptions[0]))
             {
                 hud.SetMessage("LOWER YOUR BET");
             }
             else
             {
-                OfferRefill();
+                OfferMoreCredits();
             }
         }
 
@@ -111,7 +120,6 @@ namespace SlotMachine
             winFlash.Stop();
             leds.ShowSpin();
             lever.PlayPull();
-            sounds.PlayLever();
             ShowCredits();
             hud.SetLastWin(0);
             hud.SetMessage("GOOD LUCK!");
@@ -133,9 +141,9 @@ namespace SlotMachine
 
             SetBusy(false);
 
-            if (!_wallet.CanAfford(config.BetOptions[0]))
+            if (!_credits.CanAfford(config.BetOptions[0]))
             {
-                OfferRefill();
+                OfferMoreCredits();
             }
         }
 
@@ -176,7 +184,7 @@ namespace SlotMachine
 
         private IEnumerator PayOut(int payout, bool isJackpot)
         {
-            _wallet.AddWinnings(payout);
+            _credits.AddWinnings(payout);
             ShowCredits();
             hud.SetLastWin(payout);
             hud.SetMessage(isJackpot ? "JACKPOT!" : $"YOU WIN {payout:N0}!");
@@ -204,30 +212,53 @@ namespace SlotMachine
             RefreshControls();
         }
 
-        private void OfferRefill()
+        /// <summary>The machine is empty: refill it from the wallet, or start over if that is empty too.</summary>
+        private void OfferMoreCredits()
         {
             sounds.PlayOutOfCredits();
-            refillPopup.Show(config.StartingCredits);
+
+            if (_credits.Wallet > 0)
+            {
+                ShowDeposit();
+            }
+            else
+            {
+                refillPopup.Show();
+            }
         }
 
-        /// <summary>Adds a fresh stack of simulated credits, from the deposit button or the refill popup.</summary>
-        private void Deposit()
+        private void ShowDeposit()
         {
-            _wallet.Deposit(config.StartingCredits);
+            depositPopup.Show(_credits.Wallet, config.StartingCredits, config.DepositStep);
+        }
+
+        private void Deposit(int amount)
+        {
+            if (_credits.TryDeposit(amount))
+            {
+                ShowCredits();
+                RefreshControls();
+                hud.SetMessage($"DEPOSITED {amount:N0}");
+            }
+        }
+
+        private void StartAgain()
+        {
+            _credits = new PlayerCredits(config.StartingWallet, config.StartingCredits);
             ShowCredits();
             RefreshControls();
-            hud.SetMessage($"DEPOSITED {config.StartingCredits:N0}");
+            hud.SetMessage("DRAG THE LEVER DOWN");
         }
 
         private void Withdraw()
         {
-            int amount = _wallet.WithdrawAll();
+            int amount = _credits.WithdrawAll();
             ShowCredits();
             RefreshControls();
             hud.SetMessage($"WITHDREW {amount:N0}");
         }
 
-        private void ShowCredits() => hud.SetCredits(_wallet.Balance, _wallet.NetEarned);
+        private void ShowCredits() => hud.SetCredits(_credits);
 
         private void SetBusy(bool isBusy)
         {
@@ -238,7 +269,7 @@ namespace SlotMachine
         private void RefreshControls()
         {
             hud.SetBet(Bet, _betIndex > 0, _betIndex < config.BetOptions.Count - 1, !_isBusy);
-            hud.SetCashButtons(!_isBusy, !_isBusy && _wallet.Balance > 0);
+            hud.SetCashButtons(!_isBusy && _credits.Wallet > 0, !_isBusy && _credits.Balance > 0);
         }
     }
 }

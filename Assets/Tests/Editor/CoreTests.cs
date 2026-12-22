@@ -41,31 +41,39 @@ namespace SlotMachine.Tests
         }
 
         [Test]
-        public void Wallet_RefusesToOverspend()
+        public void Credits_RefuseToOverspend()
         {
-            var wallet = new Wallet(100);
-            Assert.IsFalse(wallet.TryBet(101));
-            Assert.IsTrue(wallet.TryBet(100));
-            Assert.AreEqual(0, wallet.Balance);
+            var credits = new PlayerCredits(wallet: 500, balance: 100);
+            Assert.IsFalse(credits.TryBet(101));
+            Assert.IsFalse(credits.TryDeposit(501));
+            Assert.IsTrue(credits.TryBet(100));
+            Assert.AreEqual(0, credits.Balance);
+            Assert.AreEqual(500, credits.Wallet);
         }
 
         [Test]
-        public void Wallet_CountsNetEarnedUntilADepositOrWithdrawal()
+        public void Credits_MoveBetweenTheWalletAndTheMachine()
         {
-            var wallet = new Wallet(100);
-            wallet.TryBet(50);
-            Assert.AreEqual(-50, wallet.NetEarned);
-            wallet.AddWinnings(250);
-            Assert.AreEqual(200, wallet.NetEarned);
+            var credits = new PlayerCredits(wallet: 5000, balance: 100);
+            credits.TryBet(50);
+            credits.AddWinnings(250);
 
-            wallet.Deposit(1000);
-            Assert.AreEqual(1300, wallet.Balance);
-            Assert.AreEqual(0, wallet.NetEarned);
+            Assert.IsTrue(credits.TryDeposit(1000));
+            Assert.AreEqual(1300, credits.Balance);
+            Assert.AreEqual(4000, credits.Wallet);
 
-            wallet.TryBet(100);
-            Assert.AreEqual(1200, wallet.WithdrawAll());
-            Assert.AreEqual(0, wallet.Balance);
-            Assert.AreEqual(0, wallet.NetEarned);
+            credits.TryBet(100);
+            Assert.AreEqual(1200, credits.WithdrawAll());
+            Assert.AreEqual(0, credits.Balance);
+            Assert.AreEqual(5200, credits.Wallet);
+        }
+
+        [Test]
+        public void DepositAmount_StaysBetweenOneStepAndTheWholeWallet()
+        {
+            Assert.AreEqual(500, DepositPopup.LimitAmount(0, 500, 5000));
+            Assert.AreEqual(5000, DepositPopup.LimitAmount(5500, 500, 5000));
+            Assert.AreEqual(300, DepositPopup.LimitAmount(0, 500, 300));
         }
 
         [Test]

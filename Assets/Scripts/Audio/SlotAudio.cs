@@ -9,7 +9,9 @@ namespace SlotMachine
         [SerializeField] private AudioSource spinLoopSource;
 
         [Header("Clips")]
-        [SerializeField] private AudioClip lever;
+        [SerializeField] private AudioClip leverPull;
+        [SerializeField] private AudioClip leverLatch;
+        [SerializeField] private AudioClip leverReturn;
         [SerializeField] private AudioClip reelStop;
         [SerializeField] private AudioClip win;
         [SerializeField] private AudioClip jackpot;
@@ -17,7 +19,9 @@ namespace SlotMachine
         [SerializeField] private AudioClip button;
         [SerializeField] private AudioClip betChange;
 
-        public void PlayLever() => effectSource.PlayOneShot(lever);
+        public void PlayLeverPull() => effectSource.PlayOneShot(leverPull);
+        public void PlayLeverLatch() => effectSource.PlayOneShot(leverLatch);
+        public void PlayLeverReturn() => effectSource.PlayOneShot(leverReturn);
         public void PlayReelStop() => effectSource.PlayOneShot(reelStop);
         public void PlayWin() => effectSource.PlayOneShot(win);
         public void PlayJackpot() => effectSource.PlayOneShot(jackpot);

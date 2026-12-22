@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace SlotMachine
 {
-    /// <summary>Asks a player who has run out of credits whether to keep playing with a fresh stack.</summary>
+    /// <summary>Asks a player with nothing left in the machine or the wallet whether to start again.</summary>
     public class RefillPopup : MonoBehaviour
     {
         [SerializeField] private GameObject panel;
@@ -22,9 +22,9 @@ namespace SlotMachine
             Hide();
         }
 
-        public void Show(int refillAmount)
+        public void Show()
         {
-            questionLabel.text = $"OUT OF CREDITS\n<size=60%>Play again with {refillAmount:N0} new credits?</size>";
+            questionLabel.text = "OUT OF CREDITS\n<size=60%>Your wallet is empty too. Start again?</size>";
             panel.SetActive(true);
         }
 

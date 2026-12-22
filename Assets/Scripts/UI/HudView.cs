@@ -5,12 +5,12 @@ using UnityEngine.UI;
 
 namespace SlotMachine
 {
-    /// <summary>Shows credits, net result, bet, last win and messages, and reports button clicks. Holds no game rules.</summary>
+    /// <summary>Shows credits, wallet, bet, last win and messages, and reports button clicks. Holds no game rules.</summary>
     public class HudView : MonoBehaviour
     {
         [Header("Labels")]
         [SerializeField] private RollingNumber creditsLabel;
-        [SerializeField] private RollingNumber netLabel;
+        [SerializeField] private RollingNumber walletLabel;
         [SerializeField] private RollingNumber lastWinLabel;
         [SerializeField] private TMP_Text betLabel;
         [SerializeField] private TMP_Text messageLabel;
@@ -38,10 +38,10 @@ namespace SlotMachine
             withdrawButton.onClick.AddListener(() => WithdrawClicked?.Invoke());
         }
 
-        public void SetCredits(int credits, int netEarned)
+        public void SetCredits(PlayerCredits credits)
         {
-            creditsLabel.RollTo(credits);
-            netLabel.RollTo(netEarned);
+            creditsLabel.RollTo(credits.Balance);
+            walletLabel.RollTo(credits.Wallet);
         }
 
         public void SetMessage(string message) => messageLabel.text = message;

@@ -1,12 +1,11 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace SlotMachine
 {
     /// <summary>
-    /// Small bulbs around the edge of this rectangle. They chase slowly while the machine waits,
-    /// chase fast during a spin and blink alternately on a win.
+    /// Small bulbs around the edge of this rectangle. They chase slowly while the machine waits and
+    /// fast during a spin. <see cref="WinFlash"/> blinks them all together on a win.
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public class LedBorder : MonoBehaviour
@@ -17,80 +16,76 @@ namespace SlotMachine
         [SerializeField] private Image bulbPrefab;
 
         [Tooltip("Preferred distance between bulbs. Adjusted slightly so they fit evenly.")]
-        [SerializeField] private float spacing = 48f;
-
-        [Tooltip("Distance from the edge to the centre of a bulb.")]
-        [SerializeField] private float inset = 13f;
+        [SerializeField] private float spacing = 32f;
 
         [SerializeField] private Color litColor = Color.yellow;
         [SerializeField] private Color unlitColor = Color.gray;
 
         [Header("Seconds between light changes")]
-        [SerializeField] private float idleInterval = 0.4f;
-        [SerializeField] private float spinInterval = 0.09f;
-        [SerializeField] private float winInterval = 0.18f;
+        [SerializeField] private float idleInterval = 0.28f;
+        [SerializeField] private float spinInterval = 0.06f;
 
-        private readonly List<Image> _bulbs = new List<Image>();
-        private RectTransform _area;
-        private Vector2 _arrangedSize;
+        private Image[] _bulbs;
         private float _interval;
         private float _timer;
         private int _step;
-        private bool _isBlinking;
+        private bool _isChasing;
 
         private void Awake()
         {
-            _area = (RectTransform)transform;
+            Rect edge = ((RectTransform)transform).rect;
+            float length = 2f * (edge.width + edge.height);
+            _bulbs = new Image[Mathf.Max(1, Mathf.RoundToInt(length / spacing / ChaseLength)) * ChaseLength];
+
+            for (int i = 0; i < _bulbs.Length; i++)
+            {
+                _bulbs[i] = Instantiate(bulbPrefab, transform);
+                _bulbs[i].transform.localPosition = PointOnEdge(edge, length * i / _bulbs.Length);
+            }
+
             ShowIdle();
         }
 
-        public void ShowIdle() => SetPattern(idleInterval, false);
-        public void ShowSpin() => SetPattern(spinInterval, false);
-        public void ShowWin() => SetPattern(winInterval, true);
+        public void ShowIdle() => Chase(idleInterval);
+        public void ShowSpin() => Chase(spinInterval);
 
-        private void SetPattern(float interval, bool isBlinking)
+        /// <summary>Stops the chase and turns every bulb on or off.</summary>
+        public void SetAll(bool areLit)
         {
+            _isChasing = false;
+            foreach (Image bulb in _bulbs)
+            {
+                SetLit(bulb, areLit);
+            }
+        }
+
+        private void Chase(float interval)
+        {
+            _isChasing = true;
             _interval = interval;
-            _isBlinking = isBlinking;
+            ShowStep();
         }
 
         private void Update()
         {
-            // The canvas changes size with the browser window.
-            if (_area.rect.size != _arrangedSize)
-            {
-                Arrange();
-                Light();
-            }
-
             _timer += Time.deltaTime;
-            if (_timer >= _interval)
+            if (_isChasing && _timer >= _interval)
             {
                 _timer = 0f;
                 _step++;
-                Light();
+                ShowStep();
             }
         }
 
-        private void Arrange()
+        private void ShowStep()
         {
-            Rect area = _area.rect;
-            _arrangedSize = area.size;
-            var path = new Rect(area.x + inset, area.y + inset, area.width - 2f * inset, area.height - 2f * inset);
-            float length = 2f * (path.width + path.height);
-            int count = Mathf.Max(1, Mathf.RoundToInt(length / spacing / ChaseLength)) * ChaseLength;
-
-            while (_bulbs.Count < count)
+            for (int i = 0; i < _bulbs.Length; i++)
             {
-                _bulbs.Add(Instantiate(bulbPrefab, transform));
-            }
-
-            for (int i = 0; i < _bulbs.Count; i++)
-            {
-                _bulbs[i].gameObject.SetActive(i < count);
-                _bulbs[i].transform.localPosition = PointOnEdge(path, length * i / count);
+                SetLit(_bulbs[i], i % ChaseLength == _step % ChaseLength);
             }
         }
+
+        private void SetLit(Image bulb, bool isLit) => bulb.color = isLit ? litColor : unlitColor;
 
         /// <summary>The point reached by walking clockwise from the top left corner.</summary>
         public static Vector2 PointOnEdge(Rect rect, float distance)
@@ -113,15 +108,6 @@ namespace SlotMachine
             }
 
             return new Vector2(rect.xMin, rect.yMin + distance - rect.width);
-        }
-
-        private void Light()
-        {
-            for (int i = 0; i < _bulbs.Count; i++)
-            {
-                bool isLit = _isBlinking ? (i + _step) % 2 == 0 : i % ChaseLength == _step % ChaseLength;
-                _bulbs[i].color = isLit ? litColor : unlitColor;
-            }
         }
     }
 }

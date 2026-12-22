@@ -39,13 +39,30 @@ namespace SlotMachine
         /// <summary>Moment the lever reaches the bottom in the pull animation, in seconds.</summary>
         private const float AnimationBottomTime = 0.22f;
 
+        /// <summary>Moment the lever slams back into its rest position in the pull animation, in seconds.</summary>
+        private const float AnimationReturnTime = 0.44f;
+
+        /// <summary>Share of a full pull from which the lever counts as moving.</summary>
+        private const float StartPoint = 0.01f;
+
         private bool _isHeld;
+        private bool _hasStarted;  // The current drag has moved the lever.
         private float _grabHeight;
         private float _pull;       // 0 is up, 1 is all the way down.
         private float _targetPull;
+        private float _animationTime;  // Where the pull animation was in the previous frame.
+
+        /// <summary>Raised when the lever starts to move down.</summary>
+        public event Action PullStarted;
 
         /// <summary>Raised when the player has pulled the lever far enough.</summary>
         public event Action Pulled;
+
+        /// <summary>Raised when a pull that started a spin reaches the bottom.</summary>
+        public event Action Latched;
+
+        /// <summary>Raised when the lever slams back into its rest position after a full pull.</summary>
+        public event Action Returned;
 
         public void OnPointerDown(PointerEventData eventData)
         {
@@ -55,6 +72,7 @@ namespace SlotMachine
             }
 
             _isHeld = true;
+            _hasStarted = false;
             _targetPull = _pull;
             _grabHeight = PointerHeight(eventData);
         }
@@ -76,6 +94,13 @@ namespace SlotMachine
             // The animation eases down with a smoothstep curve; its inverse finds the moment that matches the pull.
             float progress = 0.5f - Mathf.Sin(Mathf.Asin(1f - 2f * _pull) / 3f);
 
+            // A dragged lever has already started. This is for pulls from the spin button.
+            if (_pull < StartPoint)
+            {
+                PullStarted?.Invoke();
+            }
+
+            _animationTime = 0f;
             pullAnimation.Play();
             pullAnimation[pullAnimation.clip.name].time = progress * AnimationBottomTime;
             _pull = 0f;
@@ -92,6 +117,19 @@ namespace SlotMachine
         {
             if (pullAnimation.isPlaying)
             {
+                float previousTime = _animationTime;
+                _animationTime = pullAnimation[pullAnimation.clip.name].time;
+
+                if (previousTime < AnimationBottomTime && _animationTime >= AnimationBottomTime)
+                {
+                    Latched?.Invoke();
+                }
+
+                if (previousTime < AnimationReturnTime && _animationTime >= AnimationReturnTime)
+                {
+                    Returned?.Invoke();
+                }
+
                 return;
             }
 
@@ -101,6 +139,12 @@ namespace SlotMachine
             _pull = Mathf.Lerp(_pull, _targetPull, 1f - Mathf.Exp(-speed * Time.deltaTime));
             ball.anchoredPosition = new Vector2(ball.anchoredPosition.x, Mathf.Lerp(ballTopHeight, ballBottomHeight, _pull));
             rod.localScale = new Vector3(1f, Mathf.Max(0.01f, 1f - _pull), 1f);
+
+            if (_isHeld && !_hasStarted && _pull >= StartPoint)
+            {
+                _hasStarted = true;
+                PullStarted?.Invoke();
+            }
 
             if (_isHeld && _pull >= triggerPoint)
             {

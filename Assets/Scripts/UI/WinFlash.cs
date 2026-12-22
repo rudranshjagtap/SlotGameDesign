@@ -4,32 +4,33 @@ using UnityEngine.UI;
 
 namespace SlotMachine
 {
-    /// <summary>The classic win celebration: lights behind the winning row flash on and off with the LEDs.</summary>
+    /// <summary>
+    /// The classic win celebration: the corners of the screen glow on and off, while the WIN box and the LEDs
+    /// blink twice as fast in time with them.
+    /// </summary>
     public class WinFlash : MonoBehaviour
     {
-        [Tooltip("Shown and hidden with each flash.")]
-        [SerializeField] private Graphic[] lights;
+        [SerializeField] private Graphic cornerGlow;
+        [SerializeField] private Graphic winLight;
         [SerializeField] private LedBorder leds;
 
         [SerializeField] private int winFlashes = 8;
         [SerializeField] private int jackpotFlashes = 20;
 
-        [Tooltip("Seconds on and seconds off. Keep at 0.17 or more: over three flashes a second can trigger seizures.")]
-        [SerializeField] private float interval = 0.18f;
-
-        private void Awake() => SetLights(false);
+        [Tooltip("Seconds the glow is on, then off. Keep at 0.17 or more: over three full-screen flashes a second can trigger seizures.")]
+        [SerializeField] private float interval = 0.17f;
 
         public void Play(bool isJackpot)
         {
             Stop();
-            leds.ShowWin();
             StartCoroutine(Flash(isJackpot ? jackpotFlashes : winFlashes));
         }
 
         public void Stop()
         {
             StopAllCoroutines();
-            SetLights(false);
+            cornerGlow.enabled = false;
+            SetSmallLights(false);
             leds.ShowIdle();
         }
 
@@ -37,21 +38,28 @@ namespace SlotMachine
         {
             for (int i = 0; i < count; i++)
             {
-                SetLights(true);
-                yield return new WaitForSeconds(interval);
-                SetLights(false);
-                yield return new WaitForSeconds(interval);
+                cornerGlow.enabled = true;
+                yield return BlinkSmallLights();
+                cornerGlow.enabled = false;
+                yield return BlinkSmallLights();
             }
 
             leds.ShowIdle();
         }
 
-        private void SetLights(bool areOn)
+        /// <summary>One quick blink that lasts as long as the glow stays on or off.</summary>
+        private IEnumerator BlinkSmallLights()
         {
-            foreach (Graphic light in lights)
-            {
-                light.enabled = areOn;
-            }
+            SetSmallLights(true);
+            yield return new WaitForSeconds(interval / 2f);
+            SetSmallLights(false);
+            yield return new WaitForSeconds(interval / 2f);
+        }
+
+        private void SetSmallLights(bool areOn)
+        {
+            winLight.enabled = areOn;
+            leds.SetAll(areOn);
         }
     }
 }
