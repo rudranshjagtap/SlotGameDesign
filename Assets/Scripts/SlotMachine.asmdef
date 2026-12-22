@@ -1,0 +1,5 @@
+{
+    "name": "SlotMachine",
+    "rootNamespace": "SlotMachine",
+    "references": ["UnityEngine.UI", "Unity.TextMeshPro"]
+}
