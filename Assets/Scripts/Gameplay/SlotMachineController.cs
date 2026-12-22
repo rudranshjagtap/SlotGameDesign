@@ -92,7 +92,7 @@ namespace SlotMachine
             }
             else
             {
-                refillPopup.Show(config.StartingCredits);
+                OfferRefill();
             }
         }
 
@@ -123,7 +123,7 @@ namespace SlotMachine
 
             if (!_wallet.CanAfford(config.BetOptions[0]))
             {
-                refillPopup.Show(config.StartingCredits);
+                OfferRefill();
             }
         }
 
@@ -187,6 +187,12 @@ namespace SlotMachine
         {
             _betIndex = Mathf.Clamp(_betIndex + step, 0, config.BetOptions.Count - 1);
             ShowBet();
+        }
+
+        private void OfferRefill()
+        {
+            sounds.PlayOutOfCredits();
+            refillPopup.Show(config.StartingCredits);
         }
 
         private void Refill()

@@ -38,7 +38,7 @@ To open the project, add this folder in Unity Hub with Unity 6000.7.1f1 and open
 - **Suspense spin:** when the first two reels match, the last reel spins for an extra second.
 - **Working lever:** the lever moves smoothly and starts the spin, as does the button.
 - **Refill:** running out of credits offers a new stack instead of a dead end.
-- **Sound effects** for the lever, reels, wins and jackpot. They were generated for this project.
+- **Sound and music:** a separate sound for each action, plus background music with an on/off button. All audio is CC0, listed in [Assets/Sounds/CREDITS.md](Assets/Sounds/CREDITS.md).
 
 The jackpot is rare. To see the celebration quickly, set `Weight` to a large number in `Assets/Data/Seven.asset` and press Play.
 
@@ -75,7 +75,7 @@ Assets/
   Prefabs/     Reel, reel symbol, paytable row
   Scenes/      SlotMachine
   Scripts/     Core, Gameplay, UI, Audio
-  Sounds/      Sound effects
+  Sounds/      Sound effects, music and credits
   Tests/       Edit-mode tests
   UI/          Provided artwork, with button sheets and the lever cut into parts
 Build/WebGL/   Playable build
