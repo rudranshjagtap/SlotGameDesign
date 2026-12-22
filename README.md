@@ -7,7 +7,8 @@ A classic three-reel slot machine made with Unity 6 (6000.7.1f1). Pick a bet, pu
 ## Game overview
 
 - Drag the lever down or press **SPIN**. Use the arrows to bet 10, 50 or 100 credits.
-- You start with 1,000 credits.
+- You start with 1,000 credits. **DEPOSIT** adds another 1,000 and **WITHDRAW** takes everything out. All credits are simulated.
+- **NET** shows credits won minus credits bet since your last deposit or withdrawal.
 - You win when all three reels show the same symbol on the middle row.
 - The reels stop left, right, then middle. This is a deliberate change from the usual left-to-right order: the middle reel always decides the win, which builds suspense.
 
@@ -35,10 +36,12 @@ To open the project, add this folder in Unity Hub with Unity 6000.7.1f1 and open
 
 ## Bonus features
 
+- **Win flash:** on every win, lights flash behind the winning row and the WIN box.
+- **LED border:** bulbs around the screen edge chase slowly while waiting, faster during a spin, and blink on a win.
 - **Jackpot celebration:** three 7s trigger a shower of 7s, a fanfare and a prize that counts up.
 - **Suspense spin:** when the left and right reels match, the middle reel spins for an extra second.
 - **Weighted lever:** drag the ball down. It is heavy at first, gets lighter on the way, and springs back if you let go before about 80%. The button is there for quick spins.
-- **Refill:** running out of credits offers a new stack instead of a dead end.
+- **Net counter, deposit and withdraw:** see at a glance whether you are up or down. Running out of credits offers a deposit instead of a dead end.
 - **Sound and music:** a separate sound for each action, plus background music with an on/off button. All audio is CC0, listed in [Assets/Sounds/CREDITS.md](Assets/Sounds/CREDITS.md).
 
 The jackpot is rare. To see the celebration quickly, set `Weight` to a large number in `Assets/Data/Seven.asset` and press Play.
@@ -61,7 +64,8 @@ The jackpot is rare. To see the celebration quickly, set `Weight` to a large num
 | --- | --- |
 | `SymbolPicker`, `PayoutCalculator`, `Wallet` | The rules: random draws, wins and credits |
 | `Reel`, `ReelMotion`, `Lever` | Movement |
-| `HudView`, `PaytableView`, `RefillPopup`, `JackpotCelebration` | Display and button events, no rules |
+| `HudView`, `PaytableView`, `RefillPopup` | Display and button events, no rules |
+| `WinFlash`, `LedBorder`, `JackpotCelebration` | Lights and celebrations |
 | `SlotMachineController` | The order of one round, from bet to payout |
 
 The rules and reel motion have edit-mode tests in `Assets/Tests`. Run them from **Window > General > Test Runner**.
@@ -73,7 +77,7 @@ Assets/
   Animations/  Lever pull and win pulse
   Data/        Symbols, payouts, odds and bets
   Editor/      One-click WebGL build
-  Prefabs/     Reel, reel symbol, paytable row
+  Prefabs/     Reel, reel symbol, paytable row, LED bulb
   Scenes/      SlotMachine
   Scripts/     Core, Gameplay, UI, Audio
   Sounds/      Sound effects, music and credits

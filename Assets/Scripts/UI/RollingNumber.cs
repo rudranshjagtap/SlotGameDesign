@@ -10,6 +10,9 @@ namespace SlotMachine
         [Tooltip("Seconds a change takes, however large it is.")]
         [SerializeField] private float duration = 0.6f;
 
+        [Tooltip("C# number format. Sections split by ; are for positive, negative and zero.")]
+        [SerializeField] private string format = "N0";
+
         private TMP_Text _label;
         private float _shown;
         private float _speed;
@@ -54,7 +57,7 @@ namespace SlotMachine
                 _label = GetComponent<TMP_Text>();
             }
 
-            _label.text = Mathf.RoundToInt(_shown).ToString("N0");
+            _label.text = Mathf.RoundToInt(_shown).ToString(format);
         }
     }
 }

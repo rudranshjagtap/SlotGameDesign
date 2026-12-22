@@ -44,9 +44,38 @@ namespace SlotMachine.Tests
         public void Wallet_RefusesToOverspend()
         {
             var wallet = new Wallet(100);
-            Assert.IsFalse(wallet.TrySpend(101));
-            Assert.IsTrue(wallet.TrySpend(100));
+            Assert.IsFalse(wallet.TryBet(101));
+            Assert.IsTrue(wallet.TryBet(100));
             Assert.AreEqual(0, wallet.Balance);
+        }
+
+        [Test]
+        public void Wallet_CountsNetEarnedUntilADepositOrWithdrawal()
+        {
+            var wallet = new Wallet(100);
+            wallet.TryBet(50);
+            Assert.AreEqual(-50, wallet.NetEarned);
+            wallet.AddWinnings(250);
+            Assert.AreEqual(200, wallet.NetEarned);
+
+            wallet.Deposit(1000);
+            Assert.AreEqual(1300, wallet.Balance);
+            Assert.AreEqual(0, wallet.NetEarned);
+
+            wallet.TryBet(100);
+            Assert.AreEqual(1200, wallet.WithdrawAll());
+            Assert.AreEqual(0, wallet.Balance);
+            Assert.AreEqual(0, wallet.NetEarned);
+        }
+
+        [Test]
+        public void LedBorder_GoesRoundTheEdgeClockwise()
+        {
+            var rect = new Rect(0f, 0f, 10f, 4f);
+            Assert.AreEqual(new Vector2(0f, 4f), LedBorder.PointOnEdge(rect, 0f));
+            Assert.AreEqual(new Vector2(10f, 3f), LedBorder.PointOnEdge(rect, 11f));
+            Assert.AreEqual(new Vector2(9f, 0f), LedBorder.PointOnEdge(rect, 15f));
+            Assert.AreEqual(new Vector2(0f, 1f), LedBorder.PointOnEdge(rect, 25f));
         }
 
         [Test]
