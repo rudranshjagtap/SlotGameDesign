@@ -1,0 +1,10 @@
+{
+    "name": "SlotMachine.Tests",
+    "rootNamespace": "SlotMachine.Tests",
+    "references": ["SlotMachine", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

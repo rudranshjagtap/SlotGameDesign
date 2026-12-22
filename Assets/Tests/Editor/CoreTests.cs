@@ -1,0 +1,83 @@
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace SlotMachine.Tests
+{
+    public class CoreTests
+    {
+        private static SymbolDefinition CreateSymbol(int payout, int weight)
+        {
+            var symbol = ScriptableObject.CreateInstance<SymbolDefinition>();
+            var serialized = new SerializedObject(symbol);
+            serialized.FindProperty("payoutMultiplier").intValue = payout;
+            serialized.FindProperty("weight").intValue = weight;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return symbol;
+        }
+
+        [Test]
+        public void MatchingPayline_PaysBetTimesMultiplier()
+        {
+            SymbolDefinition bell = CreateSymbol(payout: 10, weight: 1);
+            Assert.AreEqual(500, PayoutCalculator.Calculate(new[] { bell, bell, bell }, 50));
+        }
+
+        [Test]
+        public void MixedPayline_PaysNothing()
+        {
+            SymbolDefinition bell = CreateSymbol(payout: 10, weight: 1);
+            SymbolDefinition cherry = CreateSymbol(payout: 5, weight: 1);
+            Assert.AreEqual(0, PayoutCalculator.Calculate(new[] { bell, bell, cherry }, 50));
+        }
+
+        [Test]
+        public void Rolls_AreSharedOutByWeight()
+        {
+            int[] weights = { 2, 0, 3 };
+            int[] picks = Enumerable.Range(0, 5).Select(roll => SymbolPicker.IndexForRoll(weights, roll)).ToArray();
+            CollectionAssert.AreEqual(new[] { 0, 0, 2, 2, 2 }, picks);
+        }
+
+        [Test]
+        public void Wallet_RefusesToOverspend()
+        {
+            var wallet = new Wallet(100);
+            Assert.IsFalse(wallet.TrySpend(101));
+            Assert.IsTrue(wallet.TrySpend(100));
+            Assert.AreEqual(0, wallet.Balance);
+        }
+
+        [Test]
+        public void ReelMotion_MovesForwardThenStopsExactlyOnTheSymbol()
+        {
+            const float duration = 1.5f;
+            const int distance = 24;
+            float previous = 0f;
+
+            for (float time = 0f; time < duration; time += 0.01f)
+            {
+                float travelled = ReelMotion.Travelled(time, duration, distance);
+                Assert.GreaterOrEqual(travelled, previous);
+                previous = travelled;
+            }
+
+            Assert.AreEqual(0f, ReelMotion.Travelled(0f, duration, distance));
+            Assert.AreEqual(distance, ReelMotion.Travelled(duration + ReelMotion.SettleDuration, duration, distance));
+        }
+
+        [Test]
+        public void GameConfig_FavoursTheHouse()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<SlotMachineConfig>("Assets/Data/SlotMachineConfig.asset");
+            float totalWeight = config.Symbols.Sum(symbol => symbol.Weight);
+
+            // Expected return per credit bet: the chance of three in a row times what it pays.
+            float expectedReturn = config.Symbols.Sum(
+                symbol => Mathf.Pow(symbol.Weight / totalWeight, 3) * symbol.PayoutMultiplier);
+
+            Assert.That(expectedReturn, Is.InRange(0.85f, 0.98f));
+        }
+    }
+}
