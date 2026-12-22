@@ -1,0 +1,210 @@
+using System.Collections;
+using System.Linq;
+using UnityEngine;
+
+namespace SlotMachine
+{
+    /// <summary>
+    /// Runs one round from bet to payout. The rules live in the Core classes and the visuals in the
+    /// reels, lever and UI; this class only decides what happens in which order.
+    /// </summary>
+    public class SlotMachineController : MonoBehaviour
+    {
+        [SerializeField] private SlotMachineConfig config;
+
+        [Header("Machine")]
+        [SerializeField] private Reel[] reels;
+        [SerializeField] private Lever lever;
+        [SerializeField] private SlotAudio sounds;
+
+        [Header("UI")]
+        [SerializeField] private HudView hud;
+        [SerializeField] private PaytableView paytable;
+        [SerializeField] private RefillPopup refillPopup;
+        [SerializeField] private JackpotCelebration jackpotCelebration;
+
+        [Header("Timing (seconds)")]
+        [SerializeField] private float firstReelDuration = 1.4f;
+
+        [Tooltip("How much longer each reel spins than the one before it.")]
+        [SerializeField] private float delayBetweenStops = 0.5f;
+
+        [Tooltip("Extra suspense on the last reel when all the others already match.")]
+        [SerializeField] private float suspenseDuration = 1f;
+
+        private Wallet _wallet;
+        private SymbolPicker _picker;
+        private int _betIndex;
+        private bool _isBusy;
+
+        private int Bet => config.BetOptions[_betIndex];
+
+        private void Awake()
+        {
+            _wallet = new Wallet(config.StartingCredits);
+            _picker = new SymbolPicker(config.Symbols);
+        }
+
+        private void OnEnable()
+        {
+            lever.Pulled += TrySpin;
+            hud.SpinClicked += TrySpin;
+            hud.BetChangeClicked += ChangeBet;
+            refillPopup.RefillAccepted += Refill;
+        }
+
+        private void OnDisable()
+        {
+            lever.Pulled -= TrySpin;
+            hud.SpinClicked -= TrySpin;
+            hud.BetChangeClicked -= ChangeBet;
+            refillPopup.RefillAccepted -= Refill;
+        }
+
+        private void Start()
+        {
+            foreach (Reel reel in reels)
+            {
+                reel.Initialize(_picker);
+            }
+
+            paytable.Build(config.Symbols);
+            hud.SetCredits(_wallet.Balance);
+            hud.SetLastWin(0);
+            hud.SetMessage("PULL THE LEVER!");
+            ShowBet();
+        }
+
+        private void TrySpin()
+        {
+            if (_isBusy)
+            {
+                return;
+            }
+
+            if (_wallet.TrySpend(Bet))
+            {
+                StartCoroutine(PlayRound());
+            }
+            else if (_wallet.CanAfford(config.BetOptions[0]))
+            {
+                hud.SetMessage("LOWER YOUR BET");
+            }
+            else
+            {
+                refillPopup.Show(config.StartingCredits);
+            }
+        }
+
+        private IEnumerator PlayRound()
+        {
+            SetBusy(true);
+            lever.PlayPull();
+            sounds.PlayLever();
+            hud.SetCredits(_wallet.Balance);
+            hud.SetLastWin(0);
+            hud.SetMessage("GOOD LUCK!");
+
+            // The result is decided before the reels move, so the animation can never affect the odds.
+            SymbolDefinition[] payline = reels.Select(_ => _picker.Pick()).ToArray();
+            yield return SpinReels(payline);
+
+            int payout = PayoutCalculator.Calculate(payline, Bet);
+            if (payout > 0)
+            {
+                yield return PayOut(payout, payline[0].IsJackpot);
+            }
+            else
+            {
+                hud.SetMessage("TRY AGAIN!");
+            }
+
+            SetBusy(false);
+
+            if (!_wallet.CanAfford(config.BetOptions[0]))
+            {
+                refillPopup.Show(config.StartingCredits);
+            }
+        }
+
+        /// <summary>Starts all reels together and waits for them to stop one after another.</summary>
+        private IEnumerator SpinReels(SymbolDefinition[] payline)
+        {
+            int lastReel = reels.Length - 1;
+            bool isSuspenseful = PayoutCalculator.IsWin(payline.Take(lastReel).ToArray());
+            var spins = new Coroutine[reels.Length];
+
+            sounds.StartSpinLoop();
+            for (int i = 0; i < reels.Length; i++)
+            {
+                float duration = firstReelDuration + i * delayBetweenStops;
+                if (i == lastReel && isSuspenseful)
+                {
+                    duration += suspenseDuration;
+                }
+
+                spins[i] = StartCoroutine(reels[i].Spin(payline[i], duration));
+            }
+
+            for (int i = 0; i < reels.Length; i++)
+            {
+                yield return spins[i];
+                sounds.PlayReelStop();
+
+                if (i == lastReel - 1 && isSuspenseful)
+                {
+                    hud.SetMessage("ONE MORE...");
+                }
+            }
+
+            sounds.StopSpinLoop();
+        }
+
+        private IEnumerator PayOut(int payout, bool isJackpot)
+        {
+            _wallet.Add(payout);
+            hud.SetCredits(_wallet.Balance);
+            hud.SetLastWin(payout);
+            hud.SetMessage(isJackpot ? "JACKPOT!" : $"YOU WIN {payout:N0}!");
+
+            foreach (Reel reel in reels)
+            {
+                reel.PlayWinAnimation();
+            }
+
+            if (isJackpot)
+            {
+                sounds.PlayJackpot();
+                yield return jackpotCelebration.Play(payout);
+            }
+            else
+            {
+                sounds.PlayWin();
+            }
+        }
+
+        private void ChangeBet(int step)
+        {
+            _betIndex = Mathf.Clamp(_betIndex + step, 0, config.BetOptions.Count - 1);
+            ShowBet();
+        }
+
+        private void Refill()
+        {
+            _wallet.Add(config.StartingCredits);
+            hud.SetCredits(_wallet.Balance);
+            hud.SetMessage("PULL THE LEVER!");
+        }
+
+        private void SetBusy(bool isBusy)
+        {
+            _isBusy = isBusy;
+            ShowBet();
+        }
+
+        private void ShowBet()
+        {
+            hud.SetBet(Bet, _betIndex > 0, _betIndex < config.BetOptions.Count - 1, !_isBusy);
+        }
+    }
+}
