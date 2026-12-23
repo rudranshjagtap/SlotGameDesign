@@ -39,8 +39,8 @@ namespace SlotMachine
         /// <summary>Moment the lever reaches the bottom in the pull animation, in seconds.</summary>
         private const float AnimationBottomTime = 0.22f;
 
-        /// <summary>Moment the lever slams back into its rest position in the pull animation, in seconds.</summary>
-        private const float AnimationReturnTime = 0.44f;
+        /// <summary>Moment the lever bounces back off its rest position in the pull animation, in seconds. It hits at 0.44.</summary>
+        private const float AnimationReturnTime = 0.46f;
 
         /// <summary>Share of a full pull from which the lever counts as moving.</summary>
         private const float StartPoint = 0.01f;
@@ -61,7 +61,7 @@ namespace SlotMachine
         /// <summary>Raised when a pull that started a spin reaches the bottom.</summary>
         public event Action Latched;
 
-        /// <summary>Raised when the lever slams back into its rest position after a full pull.</summary>
+        /// <summary>Raised when the lever bounces back off its rest position after a full pull.</summary>
         public event Action Returned;
 
         public void OnPointerDown(PointerEventData eventData)

@@ -10,6 +10,9 @@ namespace SlotMachine
     /// </summary>
     public class SlotMachineController : MonoBehaviour
     {
+        private const string ReadyMessage = "DRAG THE LEVER DOWN";
+        private const string LowerBetMessage = "LOWER YOUR BET";
+
         [SerializeField] private SlotMachineConfig config;
 
         [Header("Machine")]
@@ -44,6 +47,9 @@ namespace SlotMachine
         private bool _isBusy;
 
         private int Bet => config.BetOptions[_betIndex];
+
+        /// <summary>The player cannot pay this bet but could pay the lowest one.</summary>
+        private bool IsBetTooHigh => !_credits.CanAfford(Bet) && _credits.CanAfford(config.BetOptions[0]);
 
         private void Awake()
         {
@@ -89,7 +95,7 @@ namespace SlotMachine
             paytable.Build(config.Symbols);
             ShowCredits();
             hud.SetLastWin(0);
-            hud.SetMessage("DRAG THE LEVER DOWN");
+            hud.SetMessage(ReadyMessage);
             RefreshControls();
         }
 
@@ -104,9 +110,9 @@ namespace SlotMachine
             {
                 StartCoroutine(PlayRound());
             }
-            else if (_credits.CanAfford(config.BetOptions[0]))
+            else if (IsBetTooHigh)
             {
-                hud.SetMessage("LOWER YOUR BET");
+                hud.SetMessage(LowerBetMessage);
             }
             else
             {
@@ -153,7 +159,7 @@ namespace SlotMachine
             int lastStop = stopOrder.Length - 1;
             SymbolDefinition[] shownBeforeLast = stopOrder.Take(lastStop).Select(reel => payline[reel]).ToArray();
             bool isSuspenseful = suspenseDuration > 0f && PayoutCalculator.IsWin(shownBeforeLast);
-            var spins = new Coroutine[stopOrder.Length];
+            Coroutine lastSpin = null;
 
             sounds.StartSpinLoop();
             for (int stop = 0; stop < stopOrder.Length; stop++)
@@ -165,12 +171,13 @@ namespace SlotMachine
                 }
 
                 int reel = stopOrder[stop];
-                spins[stop] = StartCoroutine(reels[reel].Spin(payline[reel], duration));
+                lastSpin = StartCoroutine(reels[reel].Spin(payline[reel], duration));
             }
 
             for (int stop = 0; stop < stopOrder.Length; stop++)
             {
-                yield return spins[stop];
+                Reel reel = reels[stopOrder[stop]];
+                yield return new WaitUntil(() => reel.IsLanding);
                 sounds.PlayReelStop();
 
                 if (stop == lastStop - 1 && isSuspenseful)
@@ -180,6 +187,7 @@ namespace SlotMachine
             }
 
             sounds.StopSpinLoop();
+            yield return lastSpin;
         }
 
         private IEnumerator PayOut(int payout, bool isJackpot)
@@ -209,6 +217,7 @@ namespace SlotMachine
         private void ChangeBet(int step)
         {
             _betIndex = Mathf.Clamp(_betIndex + step, 0, config.BetOptions.Count - 1);
+            hud.SetMessage(IsBetTooHigh ? LowerBetMessage : ReadyMessage);
             RefreshControls();
         }
 
@@ -247,7 +256,7 @@ namespace SlotMachine
             _credits = new PlayerCredits(config.StartingWallet, config.StartingCredits);
             ShowCredits();
             RefreshControls();
-            hud.SetMessage("DRAG THE LEVER DOWN");
+            hud.SetMessage(ReadyMessage);
         }
 
         private void Withdraw()

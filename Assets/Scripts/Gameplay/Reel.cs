@@ -22,6 +22,12 @@ namespace SlotMachine
         private int _targetIndex; // Strip index that must hold the result.
         private SymbolDefinition _result;
 
+        // A sound takes about this many seconds to be heard, so the landing is reported that much early.
+        private const float SoundDelay = 0.09f;
+
+        /// <summary>True once the current spin is about to land, early enough for a sound to be heard on the landing.</summary>
+        public bool IsLanding { get; private set; }
+
         /// <summary>Fills the window with random symbols before the first spin.</summary>
         public void Initialize(SymbolPicker picker)
         {
@@ -46,16 +52,19 @@ namespace SlotMachine
             // Travel at least one full window so the result is never already on screen when the spin starts.
             int distance = Mathf.Max(symbols.Length, Mathf.RoundToInt(duration * symbolsPerSecond));
             _result = result;
+            IsLanding = false;
             _targetIndex = _restIndex + distance;
 
             float totalDuration = duration + ReelMotion.SettleDuration;
             for (float time = 0f; time < totalDuration; time += Time.deltaTime)
             {
                 Scroll(ReelMotion.Travelled(time, duration, distance));
+                IsLanding = time >= duration - SoundDelay;
                 yield return null;
             }
 
             Scroll(distance);
+            IsLanding = true;
             _restIndex = _targetIndex;
         }
 
