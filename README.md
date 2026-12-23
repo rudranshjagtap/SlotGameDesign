@@ -43,15 +43,25 @@ To open the project, add this folder in Unity Hub with Unity 6000.7.1f1 and open
 - **Wallet:** choose how much to bring into the machine, and take everything back out when you like. Running out of credits offers a deposit, or a fresh start if the wallet is empty too, so there is no dead end.
 - **Sound and music:** a separate sound for each action, plus background music with an on/off button. All audio is CC0, listed in [Assets/Sounds/CREDITS.md](Assets/Sounds/CREDITS.md).
 
-The jackpot is rare. To see the celebration quickly, set `Weight` to a large number in `Assets/Data/Seven.asset` and press Play.
+The jackpot is rare. To see the celebration quickly, set `Weight` to a large number in `Assets/Data/Seven.asset` and press Play. Set it back to 2 afterwards.
 
 ![Jackpot](Docs/jackpot.jpg)
 
 ## Thought process
 
-**Decide first, animate second.** The result is drawn before the reels move, and the reels are then told where to stop. The animation cannot affect the odds, and each reel is an independent weighted draw.
+**A real, heavy machine.** I wanted the lever to look and feel like part of a real machine, so it has weight. It is heavy at the start of the pull, gets lighter on the way down, and snaps back with a clink.
 
-**Reel position is a function of time.** `ReelMotion` turns elapsed time into distance: speed up, cruise, slow down, roll slightly past the stop and settle back. Nothing accumulates from frame to frame, so symbols line up exactly at any frame rate.
+**Reels that keep the tension.** The reels stop left, middle, right, like a classic retro slot machine. I first tried left, right, middle, but it took away the tension, so I scrapped it.
+
+**A wallet for more than one game.** I pictured this game inside a virtual casino with many others. A separate wallet lets you keep an eye on your overall credits and choose how much to bring into this game.
+
+**Fewer numbers on screen.** I tried a NET counter and removed it. It was one number too many, and on a losing run it showed a negative value, which can put people off.
+
+**The hardest part** was recreating the retro feel. In code, much of that comes down to timing. Each reel's position is calculated from the time since the spin started: it speeds up, cruises, slows down, rolls slightly past the stop and settles back. That way it lines up exactly at any frame rate. The sounds have to match the movement too. The stop sound used to wait for the reel to finish settling, so it came about 0.2 seconds late. Now each reel signals just before it lands, because a sound takes a moment to be heard.
+
+## How the code works
+
+**Decide first, animate second.** The result is drawn before the reels move, and the reels are then told where to stop. The animation cannot affect the odds, and each reel is an independent weighted draw.
 
 **Endless reels from five images.** Images that leave the bottom of the window are reused at the top with a new symbol, so nothing is created or destroyed during a spin.
 
@@ -82,5 +92,7 @@ Assets/
   Sounds/      Sound effects, music and credits
   Tests/       Edit-mode tests
   UI/          Provided artwork, with button sheets and the lever cut into parts
+  WebGLTemplates/
+               Web page that shrinks the game to fit small windows
 Build/WebGL/   Playable build
 ```
