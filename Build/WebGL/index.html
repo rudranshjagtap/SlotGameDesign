@@ -115,8 +115,9 @@
 
       } else {
         // Desktop style: Render the game canvas container in a window that can be maximized to fullscreen:
-        fullscreenContainer.style.width = "1280px";
-        fullscreenContainer.style.height = "720px";
+        // Full size is 1280x720. Smaller windows shrink it, keeping 16:9 and room for the 38px footer.
+        fullscreenContainer.style.width = "min(1280px, 100vw, (100vh - 38px) * 16 / 9)";
+        fullscreenContainer.style.height = "min(720px, 100vw * 9 / 16, 100vh - 38px)";
       }
 
 
